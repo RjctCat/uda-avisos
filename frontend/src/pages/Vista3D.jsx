@@ -6,6 +6,7 @@ import Detalle from "../components/Detalle.jsx";
 import PublicarModal from "../components/PublicarModal.jsx";
 import useAvisos from "../hooks/useAvisos.js";
 import { useCatalogo } from "../lib/catalogo.js";
+import { avisoVisibleEnAlcance } from "../lib/alcance.js";
 import "../styles/vista3d.css";
 
 const Scene3D = lazy(() => import("../components/vista3d/Scene3D.jsx"));
@@ -36,8 +37,8 @@ const textoDeAviso = (aviso) => [
 ].filter(Boolean).join(" ").toLocaleLowerCase("es");
 const contarComoTexto = (cantidad) => `${cantidad} ${cantidad === 1 ? "aviso" : "avisos"}`;
 
-function contarAvisos(items, campo, id) {
-  return items.filter((aviso) => aviso[campo] === id).length;
+function avisosEnAlcance(items, sedeId = "", facultadId = "", carreraId = "") {
+  return items.filter((aviso) => avisoVisibleEnAlcance(aviso, { sedeId, facultadId, carreraId }));
 }
 
 export default function Vista3D() {
@@ -112,22 +113,22 @@ export default function Vista3D() {
   );
 
   const avisosDeSede = useMemo(
-    () => avisosVisibles.filter((item) => item.sede_id === sedeId),
+    () => avisosEnAlcance(avisosVisibles, sedeId),
     [avisosVisibles, sedeId],
   );
   const avisosDeFacultad = useMemo(
-    () => avisosVisibles.filter((item) => item.facultad_id === facultadId),
-    [avisosVisibles, facultadId],
+    () => avisosEnAlcance(avisosVisibles, sedeId, facultadId),
+    [avisosVisibles, facultadId, sedeId],
   );
   const avisosDeCarrera = useMemo(
-    () => avisosVisibles.filter((item) => item.carrera_id === carreraId),
-    [avisosVisibles, carreraId],
+    () => carreraId ? avisosEnAlcance(avisosVisibles, sedeId, facultadId, carreraId) : [],
+    [avisosVisibles, carreraId, facultadId, sedeId],
   );
 
   const tableros = useMemo(() => {
     if (nivel === "CAMPUS") {
       return catalogo.sedes.map((item, index) => {
-        const total = contarAvisos(avisosVisibles, "sede_id", item.id);
+        const total = avisosEnAlcance(avisosVisibles, item.id).length;
         const carreras = new Set(item.carrera_ids || []);
         const numeroFacultades = catalogo.facultades.filter((fac) =>
           fac.carreras.some((car) => carreras.has(car.id))).length;
@@ -149,7 +150,7 @@ export default function Vista3D() {
 
     if (nivel === "SEDE" && sede) {
       return facultadesVisibles.map((item) => {
-        const total = contarAvisos(avisosVisibles, "facultad_id", item.id);
+        const total = avisosEnAlcance(avisosVisibles, sedeId, item.id).length;
         const carreras = item.carreras.filter((car) => !sede || carrerasSede.has(car.id));
         return {
           id: item.id,
@@ -166,7 +167,7 @@ export default function Vista3D() {
 
     if (nivel === "FACULTAD" && facultad) {
       return carrerasVisibles.map((item) => {
-        const total = contarAvisos(avisosVisibles, "carrera_id", item.id);
+        const total = avisosEnAlcance(avisosVisibles, sedeId, facultadId, item.id).length;
         return {
           id: item.id,
           type: "CARRERA",
@@ -175,7 +176,7 @@ export default function Vista3D() {
           subtitle: "Haz clic para abrir los comunicados de esta carrera.",
           countText: `${contarComoTexto(total)} publicados`,
           previewItems: avisosVisibles
-            .filter((aviso) => aviso.carrera_id === item.id)
+            .filter((aviso) => avisoVisibleEnAlcance(aviso, { sedeId, facultadId, carreraId: item.id }))
             .slice(0, 3)
             .map((aviso) => aviso.titulo),
           accentColor: "#0e633d",
@@ -185,13 +186,15 @@ export default function Vista3D() {
 
     return [];
   }, [
-    carrerasSede, carrerasVisibles, catalogo.facultades, catalogo.sedes,
+    carrerasSede, carrerasVisibles, catalogo.facultades, catalogo.sedes, facultadId, sedeId,
     avisosVisibles, facultad, facultadesVisibles, nivel, sede,
   ]);
 
-  const carreraTablero = carrera
-    ? { ...carrera, facultadNombre: facultad?.nombre || "" }
-    : null;
+  // Scene3D rebuilds its board when this prop changes, so keep it stable during hover updates.
+  const carreraTablero = useMemo(
+    () => carrera ? { ...carrera, facultadNombre: facultad?.nombre || "" } : null,
+    [carrera, facultad?.nombre],
+  );
 
   const nombreNivel = nivel === "CAMPUS"
     ? "Sedes Universitarias"
@@ -460,7 +463,7 @@ export default function Vista3D() {
             ) : nivel === "CAMPUS" ? (
               catalogo.sedes.length
                 ? catalogo.sedes.map((item, index) => {
-                  const total = contarAvisos(avisosVisibles, "sede_id", item.id);
+                  const total = avisosEnAlcance(avisosVisibles, item.id).length;
                   const carreras = new Set(item.carrera_ids || []);
                   const facultadesCount = catalogo.facultades.filter((fac) =>
                     fac.carreras.some((car) => carreras.has(car.id))).length;
@@ -479,7 +482,7 @@ export default function Vista3D() {
                   <button className="campus3d-list-card" type="button" key={item.id} onClick={() => actualizarAlcance("FACULTAD", sedeId, item.id)}>
                     <span className="campus3d-card-kicker">FACULTAD</span>
                     <span className="campus3d-card-title">{item.nombre}</span>
-                    <span className="campus3d-card-meta">{item.carreras.filter((car) => !sede || carrerasSede.has(car.id)).length} carreras · {contarComoTexto(contarAvisos(avisosVisibles, "facultad_id", item.id))}</span>
+                    <span className="campus3d-card-meta">{item.carreras.filter((car) => !sede || carrerasSede.has(car.id)).length} carreras · {contarComoTexto(avisosEnAlcance(avisosVisibles, sedeId, item.id).length)}</span>
                   </button>
                 ))
                 : <div className="campus3d-empty">Esta sede no tiene facultades para mostrar.</div>
@@ -489,7 +492,7 @@ export default function Vista3D() {
                   <button className="campus3d-list-card" type="button" key={item.id} onClick={() => actualizarAlcance("CARRERA", sedeId, facultadId, item.id)}>
                     <span className="campus3d-card-kicker">CARRERA</span>
                     <span className="campus3d-card-title">{item.nombre}</span>
-                    <span className="campus3d-card-meta">{contarComoTexto(contarAvisos(avisosVisibles, "carrera_id", item.id))}</span>
+                    <span className="campus3d-card-meta">{contarComoTexto(avisosEnAlcance(avisosVisibles, sedeId, facultadId, item.id).length)}</span>
                   </button>
                 ))
                 : <div className="campus3d-empty">Esta facultad no tiene carreras para mostrar.</div>

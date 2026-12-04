@@ -11,6 +11,7 @@ import Filtros from "../components/Filtros.jsx";
 import Nota from "../components/Nota.jsx";
 import Detalle from "../components/Detalle.jsx";
 import { EsqueletoTablero } from "../components/Esqueletos.jsx";
+import { avisoVisibleEnAlcance } from "../lib/alcance.js";
 
 const TAM_MINIMAPA = { ancho: 176, alto: 112 };
 const TAM_LOTE = 10;
@@ -38,9 +39,17 @@ export default function Tablero() {
   const [menuAbierto, setMenuAbierto] = useState(true);
   const [pantallaCompleta, setPantallaCompleta] = useState(false);
   const [progreso, setProgreso] = useState(progresoInicial);
-  const posiciones = useMemo(() => acomodar(items), [items]);
-  const zonas = useMemo(() => zonasPorFacultad(items, posiciones), [items, posiciones]);
-  const seleccionado = items.find((x) => x.id === abierto);
+  const itemsTablero = useMemo(
+    () => items.filter((anuncio) => avisoVisibleEnAlcance(anuncio, {
+      sedeId: filtros.sede_id,
+      facultadId: filtros.facultad_id,
+      carreraId: filtros.carrera_id,
+    })),
+    [items, filtros.sede_id, filtros.facultad_id, filtros.carrera_id],
+  );
+  const posiciones = useMemo(() => acomodar(itemsTablero), [itemsTablero]);
+  const zonas = useMemo(() => zonasPorFacultad(itemsTablero, posiciones), [itemsTablero, posiciones]);
+  const seleccionado = itemsTablero.find((x) => x.id === abierto);
 
   const sede = catalogo.sedes.find((x) => x.id === filtros.sede_id);
   const facultad = catalogo.facultades.find((x) => x.id === filtros.facultad_id)
@@ -88,7 +97,7 @@ export default function Tablero() {
   const administrador = usuario?.rol === "administrador";
   const puede = (a) =>
     !!usuario && (administrador || (usuario.rol === "publicador" && a.usuario_id === usuario.id));
-  const hayMovibles = !progreso.guardando && items.some(puede);
+  const hayMovibles = !progreso.guardando && itemsTablero.some(puede);
 
   useEffect(() => { if (error) toast.error(error); }, [error, toast]);
   useEffect(() => setProgreso(progresoInicial()), [alcance, filtros.q, filtros.categoria_id]);
@@ -179,7 +188,7 @@ export default function Tablero() {
   }
 
   async function soltar(a, p) {
-    const zMax = Math.min(100000, Math.max(1, ...items.map((i) => i.z_index || 1)) + 1);
+    const zMax = Math.min(100000, Math.max(1, ...itemsTablero.map((i) => i.z_index || 1)) + 1);
     const cambios = { pos_x: p.x, pos_y: p.y, rotacion: rotacionDe(a), z_index: zMax };
     const previo = { pos_x: a.pos_x, pos_y: a.pos_y, rotacion: a.rotacion, z_index: a.z_index };
     const aplicar = (c) => setItems((l) => l.map((x) => (x.id === a.id ? { ...x, ...c } : x)));
@@ -193,7 +202,7 @@ export default function Tablero() {
   }
 
   async function guardarAcomodo() {
-    const cambios = items.flatMap((anuncio) => {
+    const cambios = itemsTablero.flatMap((anuncio) => {
       const posicion = posiciones.get(anuncio.id);
       if (!posicion) return [];
       const rotacion = rotacionDe(anuncio);
@@ -258,7 +267,7 @@ export default function Tablero() {
       <header className="hero tablero-cabecera" style={acentoTablero}>
         <div>
           <h1>{titulo}</h1>
-          <p>{cargando ? "Cargando avisos…" : `${items.length} ${items.length === 1 ? "aviso" : "avisos"} en este tablero.`}</p>
+          <p>{cargando ? "Cargando avisos…" : `${itemsTablero.length} ${itemsTablero.length === 1 ? "aviso" : "avisos"} en este tablero.`}</p>
         </div>
         <div className="tablero-cabecera-acciones">
           <button
@@ -415,7 +424,7 @@ export default function Tablero() {
               <span>{zona.nombre}</span>
             </div>
           ))}
-          {items.map((a) => (
+          {itemsTablero.map((a) => (
             <Nota
               key={a.id}
               a={a}
@@ -429,7 +438,7 @@ export default function Tablero() {
           ))}
         </div>
         {cargando && <EsqueletoTablero />}
-        {!cargando && items.length === 0 && (
+        {!cargando && itemsTablero.length === 0 && (
           <div className="board-msg">
             <span>{error ? "No se pudieron cargar los avisos." : "No hay avisos con esos filtros."}</span>
             {!error && Object.values(filtros).some(Boolean) && <button className="btn oro" onClick={limpiarFiltros}>Limpiar filtros</button>}
@@ -444,7 +453,7 @@ export default function Tablero() {
           onKeyDown={moverMinimapaTeclado}
           style={{ width: TAM_MINIMAPA.ancho, height: TAM_MINIMAPA.alto, ...acentoTablero }}
         >
-          {items.map((anuncio) => {
+          {itemsTablero.map((anuncio) => {
             const posicion = posiciones.get(anuncio.id);
             return posicion && (
               <span

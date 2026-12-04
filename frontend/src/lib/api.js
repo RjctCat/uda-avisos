@@ -88,6 +88,8 @@ export const api = {
   renombrarCategoria: (id, nombre) => req(`/api/categorias/${id}`, { method: "PUT", body: { nombre } }),
   eliminarCategoria: (id) => req(`/api/categorias/${id}`, { method: "DELETE" }),
   usuarios: () => req("/api/usuarios"),
+  crearUsuarioAdmin: (datos) => req("/api/usuarios/admin", { method: "POST", body: datos }),
+  actualizarUsuarioAdmin: (id, datos) => req(`/api/usuarios/${id}/admin`, { method: "PUT", body: datos }),
   cambiarRol: (id, rol) => req(`/api/usuarios/${id}/rol`, { method: "PUT", body: { rol } }),
   eliminarUsuario: (id) => req(`/api/usuarios/${id}`, { method: "DELETE" }),
 };

@@ -31,6 +31,7 @@ const COLORES_CATEGORIA = {
 
 const ANCHO_TABLERO_RESUMEN = 3.1;
 const SEPARACION_MINIMA_TABLEROS = 0.5;
+const MAX_AVISOS_TABLERO = 12;
 
 function distribucionTableros(cantidad) {
   const spread = cantidad <= 1 ? 0 : Math.min(Math.PI * 0.68, cantidad * 0.42);
@@ -173,8 +174,8 @@ function texturaCabecera(carrera) {
 
 function texturaAviso(aviso) {
   const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 560;
+  canvas.width = 760;
+  canvas.height = 420;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("No se pudo crear el contexto de dibujo para un aviso 3D.");
   const accent = colorCategoria(aviso);
@@ -182,34 +183,34 @@ function texturaAviso(aviso) {
   ctx.fillStyle = "#fffdf7";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = accent;
-  ctx.fillRect(0, 0, canvas.width, 22);
+  ctx.fillRect(0, 0, canvas.width, 16);
   ctx.fillStyle = COLORES.tinta;
-  ctx.font = `700 22px ${FUENTE_TEXTO}`;
-  ctx.fillText(String(aviso.categoria?.nombre || "Aviso").toLocaleUpperCase("es"), 32, 68);
+  ctx.font = `700 19px ${FUENTE_TEXTO}`;
+  ctx.fillText(String(aviso.categoria?.nombre || "Aviso").toLocaleUpperCase("es"), 28, 52);
   ctx.fillStyle = COLORES.mute;
-  ctx.font = `600 20px ${FUENTE_TEXTO}`;
+  ctx.font = `600 18px ${FUENTE_TEXTO}`;
   ctx.textAlign = "right";
-  ctx.fillText(fechaCorta(aviso), canvas.width - 32, 68);
+  ctx.fillText(fechaCorta(aviso), canvas.width - 28, 52);
   ctx.textAlign = "left";
   ctx.fillStyle = COLORES.tinta;
-  ctx.font = `600 34px ${FUENTE_TITULO}`;
-  envolverTexto(ctx, aviso.titulo, 32, 126, canvas.width - 64, 42, 3);
+  ctx.font = `600 31px ${FUENTE_TITULO}`;
+  envolverTexto(ctx, aviso.titulo, 28, 105, canvas.width - 56, 37, 2);
 
   ctx.strokeStyle = COLORES.linea;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(32, 272);
-  ctx.lineTo(canvas.width - 32, 272);
+  ctx.moveTo(28, 174);
+  ctx.lineTo(canvas.width - 28, 174);
   ctx.stroke();
 
   ctx.fillStyle = "#405347";
-  ctx.font = `400 23px ${FUENTE_TEXTO}`;
-  envolverTexto(ctx, aviso.resumen || aviso.contenido, 32, 315, canvas.width - 64, 32, 5);
+  ctx.font = `400 20px ${FUENTE_TEXTO}`;
+  envolverTexto(ctx, aviso.resumen || aviso.contenido, 28, 211, canvas.width - 56, 27, 4);
   ctx.fillStyle = "#e9e4d7";
-  ctx.fillRect(0, canvas.height - 68, canvas.width, 68);
+  ctx.fillRect(0, canvas.height - 48, canvas.width, 48);
   ctx.fillStyle = COLORES.verde;
-  ctx.font = `700 21px ${FUENTE_TEXTO}`;
-  ctx.fillText("VER COMUNICADO COMPLETO →", 32, canvas.height - 26);
+  ctx.font = `700 18px ${FUENTE_TEXTO}`;
+  ctx.fillText("VER COMUNICADO COMPLETO →", 28, canvas.height - 18);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -515,11 +516,11 @@ export default function Scene3D({
         wall.add(leg);
       });
 
-      const widthCard = 1.95;
-      const heightCard = 2.15;
-      const gapX = 0.28;
-      const gapY = 0.25;
-      avisos.slice(0, 20).forEach((aviso, index) => {
+      const widthCard = 1.9;
+      const heightCard = 1.05;
+      const gapX = 0.18;
+      const gapY = 0.12;
+      avisos.slice(0, MAX_AVISOS_TABLERO).forEach((aviso, index) => {
         const row = Math.floor(index / 4);
         const column = index % 4;
         const itemsInRow = Math.min(4, avisos.length - row * 4);
@@ -527,7 +528,7 @@ export default function Scene3D({
         const card = new THREE.Group();
         card.position.set(
           -rowWidth / 2 + widthCard / 2 + column * (widthCard + gapX),
-          3.65 - row * (heightCard + gapY),
+          4 - row * (heightCard + gapY),
           0.22,
         );
         card.rotation.z = ((index % 3) - 1) * 0.018;
@@ -566,8 +567,8 @@ export default function Scene3D({
         card.add(front);
         interactiveMeshes.push(front);
 
-        const pin = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 16), pinMaterial);
-        pin.position.set(0, heightCard / 2 - 0.08, 0.07);
+        const pin = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 16), pinMaterial);
+        pin.position.set(0, heightCard / 2 - 0.06, 0.07);
         card.add(pin);
         wall.add(card);
       });

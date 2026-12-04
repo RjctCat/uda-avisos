@@ -108,7 +108,10 @@ export default function PublicarModal({ aviso, onClose, onGuardado }) {
       const body = {
         titulo: f.titulo.trim(), tipo: f.tipo, importancia: f.importancia, pin: f.pin, categoria_id: f.categoria_id,
         sede_id: f.sede_id || null, facultad_id: f.facultad_id || null, carrera_id: f.carrera_id || null,
-        resumen: f.resumen.trim() || null, contenido: f.contenido.trim(),
+        resumen: f.tipo === "note" ? null : f.resumen.trim() || (f.tipo === "image" ? f.contenido.trim() : "") || null,
+        contenido: f.tipo === "image"
+          ? f.resumen.trim() || f.contenido.trim() || f.titulo.trim()
+          : f.contenido.trim() || f.resumen.trim() || f.titulo.trim(),
         imagen_url: imagenUrl || null, archivo_url: archivoUrl || null,
         fecha_vencimiento: f.vence ? new Date(`${f.vence}T23:59:59`).toISOString() : null,
         extra: f.tipo === "table" ? { ...otros, ...tabla } : otros,
@@ -121,11 +124,13 @@ export default function PublicarModal({ aviso, onClose, onGuardado }) {
   }
 
   return (
-    <Modal onClose={onClose} titulo="Aviso" ancho={680}>
-      <form className="pad form form-publicar" onSubmit={guardar}>
-        <h2>{aviso ? "Editar aviso" : "Nuevo aviso"}</h2>
-        <label>Título<input value={f.titulo} onChange={set("titulo")} required minLength={3} maxLength={200} /></label>
-        <div className="dos">
+    <Modal onClose={onClose} titulo="Aviso" ancho={1160}>
+      <form className={`pad form form-publicar tipo-${f.tipo}`} onSubmit={guardar}>
+        <div className="publicar-cabecera">
+          <div>
+            <h2>{aviso ? "Editar aviso" : "Nuevo aviso"}</h2>
+            <p>{f.tipo === "image" ? "La imagen es el elemento principal del aviso." : "Completa lo esencial; las opciones adicionales son opcionales."}</p>
+          </div>
           <label>Diseño
             <select value={f.tipo} onChange={set("tipo")}>{TIPOS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
           </label>
@@ -135,21 +140,17 @@ export default function PublicarModal({ aviso, onClose, onGuardado }) {
             </select>
           </label>
         </div>
-        <label>Color del pin en el tablero
-          <select value={f.pin} onChange={set("pin")}>
-            <option value="pin-red">Rojo</option><option value="pin-blue">Azul</option><option value="pin-yellow">Amarillo</option>
-            <option value="pin-green">Verde</option><option value="pin-silver">Plata</option>
-          </select>
-        </label>
-        <div className="dos">
+        <div className="publicar-identidad">
+          <label>Título
+            <input value={f.titulo} onChange={set("titulo")} required minLength={3} maxLength={200} />
+          </label>
           <label>Categoría
             <select value={f.categoria_id} onChange={set("categoria_id")} required>
               <option value="">Elige una</option>{categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select>
           </label>
-          <label>Vigente hasta (opcional)<input type="date" value={f.vence} onChange={set("vence")} /></label>
         </div>
-        <div className="tres">
+        <div className="publicar-destino">
           <label>Sede
             <select value={f.sede_id} onChange={set("sede_id")}>
               <option value="">Todas las sedes</option>{sedes.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
@@ -166,33 +167,81 @@ export default function PublicarModal({ aviso, onClose, onGuardado }) {
             </select>
           </label>
         </div>
-        <label>Resumen (se ve en la tarjeta)<textarea rows={2} value={f.resumen} onChange={set("resumen")} /></label>
-        <label>Contenido<textarea rows={6} value={f.contenido} onChange={set("contenido")} required /></label>
-        {f.tipo === "table" && (
-          <label>Tabla: primera línea = encabezados, una fila por línea, columnas separadas por |
-            <textarea rows={5} value={f.tabla} onChange={set("tabla")} placeholder={"Materia | Aula | Hora\nCálculo I | A-12 | 08:00"} />
-          </label>
-        )}
-        <div className="dos">
-          <div className="archivo">
-            <span>Imagen (máx. 5 MB){f.tipo === "image" ? " *" : ""}</span>
-            {f.imagen_url && <img src={f.imagen_url} alt={archivos.imagen_url ? "Vista previa de la imagen seleccionada" : ""} />}
-            <input type="file" accept="image/jpeg,image/png,image/webp" disabled={guardando} onChange={(e) => { seleccionarArchivo("imagen_url", e.target.files[0]); e.target.value = ""; }} />
-            {archivos.imagen_url && <small className="suave">Se subirá al publicar el aviso.</small>}
-            {f.imagen_url && <button type="button" className="enlace" disabled={guardando} onClick={() => quitarArchivo("imagen_url")}>Quitar imagen</button>}
-          </div>
-          <div className="archivo">
-            <span>Documento PDF (máx. 10 MB)</span>
-            {f.archivo_url && <a href={f.archivo_url} target="_blank" rel="noreferrer">{archivos.archivo_url ? "Vista previa del PDF" : "Ver PDF adjunto"}</a>}
-            <input type="file" accept="application/pdf" disabled={guardando} onChange={(e) => { seleccionarArchivo("archivo_url", e.target.files[0]); e.target.value = ""; }} />
-            {archivos.archivo_url && <small className="suave">Se subirá al publicar el aviso.</small>}
-            {f.archivo_url && <button type="button" className="enlace" disabled={guardando} onClick={() => quitarArchivo("archivo_url")}>Quitar PDF</button>}
+        <div className={`publicar-principal ${["image", "poster"].includes(f.tipo) ? "con-imagen" : ""}`}>
+          {["image", "poster"].includes(f.tipo) && (
+            <div className={`publicar-imagen-destacada ${f.imagen_url ? "con-vista-previa" : ""}`}>
+              {f.imagen_url
+                ? <img src={f.imagen_url} alt="Vista previa de la imagen del aviso" />
+                : <div className="publicar-imagen-vacia"><span aria-hidden="true">▧</span><strong>Vista previa de la imagen</strong><small>JPG, PNG o WebP · máximo 5 MB</small></div>}
+              <label className="publicar-cargar-imagen">Imagen{f.tipo === "image" ? " *" : ""}
+                <input type="file" accept="image/jpeg,image/png,image/webp" required={f.tipo === "image" && !f.imagen_url} disabled={guardando} onChange={(e) => { seleccionarArchivo("imagen_url", e.target.files[0]); e.target.value = ""; }} />
+              </label>
+              {archivos.imagen_url && <small className="suave">Se subirá al publicar el aviso.</small>}
+              {f.imagen_url && <button type="button" className="enlace" disabled={guardando} onClick={() => quitarArchivo("imagen_url")}>Quitar imagen</button>}
+            </div>
+          )}
+          <div className="publicar-textos">
+            {f.tipo === "image" ? (
+              <label>Descripción breve
+                <textarea rows={3} value={f.resumen || f.contenido} onChange={(e) => setF((actual) => ({ ...actual, resumen: e.target.value, contenido: e.target.value }))} required placeholder="Texto breve que acompañará a la imagen" />
+              </label>
+            ) : f.tipo === "note" ? (
+              <label>Texto de la nota
+                <textarea rows={5} value={f.contenido} onChange={set("contenido")} required placeholder="Escribe el aviso" />
+              </label>
+            ) : f.tipo === "table" ? (
+              <>
+                <label>Texto de apoyo (opcional)
+                  <textarea rows={2} value={f.resumen} onChange={set("resumen")} placeholder="Breve explicación de la tabla" />
+                </label>
+                <label>Datos de la tabla: encabezados y filas separados por |
+                  <textarea rows={5} value={f.tabla} onChange={set("tabla")} required placeholder={"Materia | Aula | Hora\nCálculo I | A-12 | 08:00"} />
+                </label>
+              </>
+            ) : (
+              <>
+                <label>Resumen (opcional)
+                  <textarea rows={2} value={f.resumen} onChange={set("resumen")} placeholder="Texto breve que se ve en la tarjeta" />
+                </label>
+                <label>{f.tipo === "poster" ? "Descripción del afiche" : "Contenido"}
+                  <textarea rows={f.tipo === "poster" ? 3 : 4} value={f.contenido} onChange={set("contenido")} required placeholder="Escribe el aviso" />
+                </label>
+              </>
+            )}
           </div>
         </div>
+        <details className="publicar-opciones">
+          <summary>Opciones adicionales: vigencia, pin y archivos</summary>
+          <div className="publicar-opciones-campos">
+            <label>Vigente hasta (opcional)<input type="date" value={f.vence} onChange={set("vence")} /></label>
+            <label>Color del pin
+              <select value={f.pin} onChange={set("pin")}>
+                <option value="pin-red">Rojo</option><option value="pin-blue">Azul</option><option value="pin-yellow">Amarillo</option>
+                <option value="pin-green">Verde</option><option value="pin-silver">Plata</option>
+              </select>
+            </label>
+            {!["image", "poster"].includes(f.tipo) && (
+              <div className="archivo">
+                <span>Imagen opcional (máx. 5 MB)</span>
+                {f.imagen_url && <img src={f.imagen_url} alt="Vista previa de la imagen adjunta" />}
+                <input type="file" accept="image/jpeg,image/png,image/webp" disabled={guardando} onChange={(e) => { seleccionarArchivo("imagen_url", e.target.files[0]); e.target.value = ""; }} />
+                {archivos.imagen_url && <small className="suave">Se subirá al publicar el aviso.</small>}
+                {f.imagen_url && <button type="button" className="enlace" disabled={guardando} onClick={() => quitarArchivo("imagen_url")}>Quitar imagen</button>}
+              </div>
+            )}
+            <div className="archivo">
+              <span>Documento PDF (opcional · máx. 10 MB)</span>
+              {f.archivo_url && <a href={f.archivo_url} target="_blank" rel="noreferrer">{archivos.archivo_url ? "PDF seleccionado" : "Ver PDF adjunto"}</a>}
+              <input type="file" accept="application/pdf" disabled={guardando} onChange={(e) => { seleccionarArchivo("archivo_url", e.target.files[0]); e.target.value = ""; }} />
+              {archivos.archivo_url && <small className="suave">Se subirá al publicar el aviso.</small>}
+              {f.archivo_url && <button type="button" className="enlace" disabled={guardando} onClick={() => quitarArchivo("archivo_url")}>Quitar PDF</button>}
+            </div>
+            {usuario.rol === "administrador" && (
+              <label className="check"><input type="checkbox" checked={f.destacado} onChange={set("destacado")} /> Destacar (aparece primero)</label>
+            )}
+          </div>
+        </details>
         {subiendo && <p className="suave">Subiendo {subiendo === "imagen_url" ? "imagen" : "PDF"}…</p>}
-        {usuario.rol === "administrador" && (
-          <label className="check"><input type="checkbox" checked={f.destacado} onChange={set("destacado")} /> Destacar (aparece primero)</label>
-        )}
         {error && <p className="error" role="alert">{error}</p>}
         <div className="acciones-detalle">
           <button className="btn" disabled={guardando || !!subiendo}>{subiendo ? "Subiendo archivo…" : guardando ? "Guardando…" : aviso ? "Guardar cambios" : "Publicar"}</button>

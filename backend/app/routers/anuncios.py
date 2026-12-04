@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import or_
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.config.database import get_db
@@ -104,12 +104,18 @@ def listar(
     if usuario_id:
         consulta = consulta.filter(Anuncio.usuario_id == usuario_id)
 
-    # Un anuncio sin facultad/carrera es para toda la universidad: siempre se incluye
     if carrera_id:
         facultad_id = validar_destino(db, None, facultad_id, carrera_id, estricto=False)
-        consulta = consulta.filter(or_(Anuncio.carrera_id == carrera_id, Anuncio.carrera_id.is_(None)))
-    if facultad_id:
-        consulta = consulta.filter(or_(Anuncio.facultad_id == facultad_id, Anuncio.facultad_id.is_(None)))
+        consulta = consulta.filter(or_(
+            and_(Anuncio.carrera_id == carrera_id, Anuncio.facultad_id == facultad_id),
+            and_(Anuncio.carrera_id.is_(None), Anuncio.facultad_id == facultad_id),
+            and_(Anuncio.carrera_id.is_(None), Anuncio.facultad_id.is_(None)),
+        ))
+    elif facultad_id:
+        consulta = consulta.filter(or_(
+            Anuncio.facultad_id == facultad_id,
+            and_(Anuncio.carrera_id.is_(None), Anuncio.facultad_id.is_(None)),
+        ))
 
     if sede_id:
         consulta = consulta.filter(or_(Anuncio.sede_id == sede_id, Anuncio.sede_id.is_(None)))
