@@ -22,7 +22,9 @@ configuración distinta de desarrollo.
 Al importar el repositorio, establecer `frontend/` como **Root Directory** y
 configurar la variable de entorno `VITE_API_URL` con la URL pública del backend
 de Render, sin barra final. `vercel.json` redirige las rutas de la aplicación a
-`index.html` para que React Router pueda resolverlas.
+`index.html` para que React Router pueda resolverlas sin interceptar archivos
+estáticos inexistentes. Si un despliegue deja una pestaña con un chunk 3D antiguo,
+la vista intenta recargar una sola vez para obtener los módulos vigentes.
 
 La variable `VITE_API_URL` se incorpora durante la compilación; cualquier cambio
 requiere un nuevo despliegue. La configuración de desarrollo conserva

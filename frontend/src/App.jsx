@@ -14,7 +14,22 @@ import NoEncontrado from "./pages/NoEncontrado.jsx";
 import { useAuth } from "./context/Auth.jsx";
 import useTemporada from "./hooks/useTemporada.js";
 
-const Vista3D = lazy(() => import("./pages/Vista3D.jsx"));
+const CLAVE_RECARGA_CHUNK = "uniavisos-recarga-vista3d";
+const Vista3D = lazy(() => import("./pages/Vista3D.jsx").then(
+  (modulo) => {
+    sessionStorage.removeItem(CLAVE_RECARGA_CHUNK);
+    return modulo;
+  },
+  (error) => {
+    const falloDeCarga = error instanceof TypeError &&
+      /dynamically imported module|module script|loading chunk/i.test(error.message);
+    if (falloDeCarga && !sessionStorage.getItem(CLAVE_RECARGA_CHUNK)) {
+      sessionStorage.setItem(CLAVE_RECARGA_CHUNK, "1");
+      window.location.reload();
+    }
+    throw error;
+  },
+));
 
 const TITULOS = {
   "/": "Inicio",

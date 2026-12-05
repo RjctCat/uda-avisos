@@ -94,7 +94,7 @@ El plan gratuito de Render puede suspender el servicio cuando no recibe tráfico
 2. Configurar `VITE_API_URL` con la URL pública del backend de Render, sin barra
    final.
 3. Desplegar el proyecto. `frontend/vercel.json` configura el fallback de las
-   rutas de React Router.
+   rutas de React Router sin redirigir las solicitudes de assets a `index.html`.
 
 Vite incorpora `VITE_API_URL` durante la compilación, por lo que un cambio en esa
 variable requiere un nuevo despliegue. En la configuración local se mantiene
