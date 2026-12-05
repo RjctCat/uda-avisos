@@ -35,7 +35,10 @@ export default function Nota({ a, pos, escala, puedeMover, onAbrir, onFav, onSol
   const alSoltar = () => {
     const i = inicio.current;
     inicio.current = null;
-    if (!i?.mov) return;
+    if (!i?.mov) {
+      if (i) onAbrir(a);
+      return;
+    }
     movido.current = true; // evita que el clic de soltar abra el detalle
     const fin = ultima.current;
     setVuelo(null);

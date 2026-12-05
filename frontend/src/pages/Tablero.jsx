@@ -10,6 +10,7 @@ import { acomodar, ALTO_TABLERO, ANCHO_TABLERO, rotacionDe, zonasPorFacultad } f
 import Filtros from "../components/Filtros.jsx";
 import Nota from "../components/Nota.jsx";
 import Detalle from "../components/Detalle.jsx";
+import PublicarModal from "../components/PublicarModal.jsx";
 import { EsqueletoTablero } from "../components/Esqueletos.jsx";
 import { avisoVisibleEnAlcance } from "../lib/alcance.js";
 
@@ -36,6 +37,7 @@ export default function Tablero() {
   const alcance = JSON.stringify([filtros.sede_id, filtros.facultad_id, filtros.carrera_id]);
   const { viewportRef, vista, moviendo, zoom, encajar, reiniciar, moverCamara, propsViewport } = useBoard(alcance);
   const [abierto, setAbierto] = useState(null);
+  const [editando, setEditando] = useState(null);
   const [menuAbierto, setMenuAbierto] = useState(true);
   const [pantallaCompleta, setPantallaCompleta] = useState(false);
   const [progreso, setProgreso] = useState(progresoInicial);
@@ -482,7 +484,29 @@ export default function Tablero() {
       </div>
         </section>
       </div>
-      {seleccionado && <Detalle a={seleccionado} onClose={() => setAbierto(null)} onFav={alternarFav} />}
+      {seleccionado && (
+        <Detalle
+          a={seleccionado}
+          onClose={() => setAbierto(null)}
+          onFav={alternarFav}
+          onEdit={puede(seleccionado) ? () => {
+            setAbierto(null);
+            setEditando(seleccionado);
+          } : undefined}
+        />
+      )}
+      {editando && (
+        <PublicarModal
+          aviso={editando}
+          onClose={() => setEditando(null)}
+          onGuardado={(actualizado) => {
+            setItems((actuales) => actuales.map((anuncio) =>
+              anuncio.id === editando.id ? { ...anuncio, ...actualizado } : anuncio
+            ));
+            setEditando(null);
+          }}
+        />
+      )}
     </>
   );
 }

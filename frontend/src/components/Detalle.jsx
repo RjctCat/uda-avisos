@@ -1,7 +1,7 @@
 import Modal from "./Modal.jsx";
 import { destinoDe, MiniTabla, Sello } from "./Tarjeta.jsx";
 
-export default function Detalle({ a, onClose, onFav }) {
+export default function Detalle({ a, onClose, onFav, onEdit }) {
   const f = (d) => d && new Date(d).toLocaleDateString("es-BO", { day: "numeric", month: "long", year: "numeric" });
   return (
     <Modal onClose={onClose} titulo={a.titulo} ancho={720}>
@@ -18,6 +18,7 @@ export default function Detalle({ a, onClose, onFav }) {
         <div className="texto">{a.contenido.split("\n").map((p, i) => (p.trim() ? <p key={i}>{p}</p> : null))}</div>
         <div className="acciones-detalle">
           {a.archivo_url && <a className="btn" href={a.archivo_url} target="_blank" rel="noreferrer">Abrir documento PDF</a>}
+          {onEdit && <button className="btn" onClick={onEdit}>Editar aviso</button>}
           <button className="btn ghost" onClick={() => onFav(a)}>{a.es_favorito ? "★ Guardado" : "☆ Guardar en favoritos"}</button>
         </div>
       </div>
