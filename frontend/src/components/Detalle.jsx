@@ -1,11 +1,30 @@
+import { useState } from "react";
 import Modal from "./Modal.jsx";
 import { destinoDe, MiniTabla, Sello } from "./Tarjeta.jsx";
 
 export default function Detalle({ a, onClose, onFav, onEdit }) {
+  const [imagenCompleta, setImagenCompleta] = useState(false);
   const f = (d) => d && new Date(d).toLocaleDateString("es-BO", { day: "numeric", month: "long", year: "numeric" });
+
+  if (imagenCompleta && a.imagen_url) {
+    return (
+      <Modal onClose={() => setImagenCompleta(false)} titulo="Imagen completa" ancho={1200}>
+        <div className="detalle-imagen-completa">
+          <img src={a.imagen_url} alt={`Imagen completa del aviso: ${a.titulo}`} />
+          <button type="button" className="btn ghost" onClick={() => setImagenCompleta(false)}>Volver al aviso</button>
+        </div>
+      </Modal>
+    );
+  }
+
   return (
     <Modal onClose={onClose} titulo={a.titulo} ancho={720}>
-      {a.imagen_url && <img className="detalle-img" src={a.imagen_url} alt="" />}
+      {a.imagen_url && (
+        <div className="detalle-imagen">
+          <img className="detalle-img" src={a.imagen_url} alt={`Vista previa del aviso: ${a.titulo}`} />
+          <button type="button" className="btn ghost" onClick={() => setImagenCompleta(true)}>Ver imagen completa</button>
+        </div>
+      )}
       <div className="pad">
         <div className="fila-sellos"><Sello importancia={a.importancia} /><span className="etiqueta">{a.categoria?.nombre}</span></div>
         <h2>{a.titulo}</h2>

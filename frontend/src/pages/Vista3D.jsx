@@ -453,6 +453,7 @@ export default function Vista3D() {
                   const carreraAviso = carrerasPorId.get(aviso.carrera_id);
                   return (
                     <button className="campus3d-list-card campus3d-notice-row" type="button" key={aviso.id} onClick={() => saltarAAviso(aviso)}>
+                      {aviso.imagen_url && <img className="campus3d-notice-thumb" src={aviso.imagen_url} alt="" loading="lazy" />}
                       <span className="campus3d-category-label">{aviso.categoria?.nombre || "Aviso"}</span>
                       <span className="campus3d-card-title">{aviso.titulo}</span>
                       <span className="campus3d-card-meta">{aviso.sede || "Toda la universidad"} · {carreraAviso?.nombre || aviso.carrera || aviso.facultad || "Aviso general"}</span>
@@ -500,6 +501,7 @@ export default function Vista3D() {
               avisosDeCarrera.length
                 ? avisosDeCarrera.map((aviso) => (
                   <button className="campus3d-list-card campus3d-notice-row" type="button" key={aviso.id} onClick={() => setAvisoAbierto(aviso)}>
+                    {aviso.imagen_url && <img className="campus3d-notice-thumb" src={aviso.imagen_url} alt="" loading="lazy" />}
                     <span className="campus3d-card-topline">
                       <span className="campus3d-category-label">{aviso.categoria?.nombre || "Aviso"}</span>
                       <span>{new Date(aviso.fecha_publicacion || aviso.creado_en).toLocaleDateString("es-BO", { day: "numeric", month: "short" })}</span>

@@ -51,6 +51,9 @@ export default function Tarjeta({ a, onAbrir, onFav }) {
   const pie = (
     <div className="meta"><span>{destino}</span><span>{a.categoria?.nombre} · {fechaCorta(a)}</span></div>
   );
+  const imagenAdjunta = a.imagen_url && !["image", "poster"].includes(a.tipo)
+    ? <img className="card-adjunto-img" src={a.imagen_url} alt="" loading="lazy" />
+    : null;
   const abrir = {
     role: "button",
     tabIndex: 0,
@@ -83,6 +86,7 @@ export default function Tarjeta({ a, onAbrir, onFav }) {
   if (a.tipo === "table" && filas?.length)
     return (
       <article className="card t-table" {...abrir}>
+        {imagenAdjunta}
         <div className="body">{fav}<div className="fila-sellos"><SellosVigencia anuncio={a} /><Sello importancia={a.importancia} /><span className="etiqueta">Tabla</span></div><h3>{a.titulo}</h3>
           <MiniTabla columnas={a.extra.columnas} filas={filas} max={4} />{pie}</div>
       </article>
@@ -90,11 +94,13 @@ export default function Tarjeta({ a, onAbrir, onFav }) {
   if (a.tipo === "note")
     return (
       <article className="card t-note" {...abrir}>
+        {imagenAdjunta}
         <div className="body">{fav}<div className="fila-sellos"><SellosVigencia anuncio={a} /><Sello importancia={a.importancia} /></div><h3>{a.titulo}</h3><p className="cita">{texto}</p>{pie}</div>
       </article>
     );
   return (
     <article className="card t-default" {...abrir}>
+      {imagenAdjunta}
       <div className="body">{fav}<div className="fila-sellos"><SellosVigencia anuncio={a} /><Sello importancia={a.importancia} /><span className="etiqueta">Comunicado</span></div><h3>{a.titulo}</h3><p>{texto}</p>{pie}</div>
     </article>
   );

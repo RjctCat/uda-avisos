@@ -203,18 +203,40 @@ function texturaAviso(aviso) {
   ctx.lineTo(canvas.width - 28, 174);
   ctx.stroke();
 
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  const resumenX = aviso.imagen_url ? 260 : 28;
+  if (aviso.imagen_url) {
+    const area = { x: 28, y: 194, width: 208, height: 160 };
+    ctx.fillStyle = "#e9e4d7";
+    ctx.fillRect(area.x, area.y, area.width, area.height);
+    const imagen = new Image();
+    imagen.crossOrigin = "anonymous";
+    imagen.onload = () => {
+      const escala = Math.max(area.width / imagen.naturalWidth, area.height / imagen.naturalHeight);
+      const ancho = imagen.naturalWidth * escala;
+      const alto = imagen.naturalHeight * escala;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(area.x, area.y, area.width, area.height, 8);
+      ctx.clip();
+      ctx.drawImage(imagen, area.x + (area.width - ancho) / 2, area.y + (area.height - alto) / 2, ancho, alto);
+      ctx.restore();
+      texture.needsUpdate = true;
+    };
+    imagen.src = aviso.imagen_url;
+  }
+
   ctx.fillStyle = "#405347";
   ctx.font = `400 20px ${FUENTE_TEXTO}`;
-  envolverTexto(ctx, aviso.resumen || aviso.contenido, 28, 211, canvas.width - 56, 27, 4);
+  envolverTexto(ctx, aviso.resumen || aviso.contenido, resumenX, 211, canvas.width - resumenX - 28, 27, 4);
   ctx.fillStyle = "#e9e4d7";
   ctx.fillRect(0, canvas.height - 48, canvas.width, 48);
   ctx.fillStyle = COLORES.verde;
   ctx.font = `700 18px ${FUENTE_TEXTO}`;
   ctx.fillText("VER COMUNICADO COMPLETO →", 28, canvas.height - 18);
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
   return texture;
 }
 
